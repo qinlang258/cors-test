@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CORS Test with Detailed Logging</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 10px 20px; font-size: 16px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; background: #f8f9fa; border: 1px solid #dee2e6; }
+        .json { background: #f1f3f4; padding: 10px; border-radius: 4px; font-family: monospace; white-space: pre-wrap; overflow-x: auto; }
+        .success { border-left: 4px solid #28a745; }
+        .error { border-left: 4px solid #dc3545; }
+    </style>
+</head>
+<body>
+    <h1>CORS Test with Detailed Logging</h1>
+    
+    <div class="form-group">
+        <label>API URL:</label>
+        <input type="text" id="url" value="https://atm.dev.stx365.com/chief-atm-core/api/v1/core/application/uploadVoucher/" placeholder="Enter API URL">
+    </div>
+    
+    <div class="form-group">
+        <label>Custom Headers (JSON format):</label>
+        <textarea id="headers" rows="3" placeholder='{"Authorization": "Bearer token", "X-Custom": "value"}'></textarea>
+    </div>
+    
+    <div class="form-group">
+        <label>Request Body (JSON format):</label>
+        <textarea id="body" rows="4" placeholder='{"key": "value"}'>{}</textarea>
+    </div>
+    
+    <button onclick="testCors()">Send Request</button>
+    
+    <div id="result"></div>
+
+    <script>
+        async function testCors() {
+            const resultDiv = document.getElementById('result');
+            const url = document.getElementById('url').value;
+            const headersText = document.getElementById('headers').value;
+            const bodyText = document.getElementById('body').value;
+            
+            if (!url) {
+                alert('Please enter a URL');
+                return;
+            }
+            
+            let headers = {};
+            let body = {};
+            
+            try {
+                if (headersText.trim()) {
+                    headers = JSON.parse(headersText);
+                }
+                if (bodyText.trim()) {
+                    body = JSON.parse(bodyText);
+                }
+            } catch (e) {
+                alert('Invalid JSON format in headers or body');
+                return;
+            }
+            
+            resultDiv.innerHTML = 'Sending request...';
+            
+            try {
+                const response = await fetch('/test-cors', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, headers, body })
+                });
+                
+                const data = await response.json();
+                
+                const statusClass = data.corsStatus === 'SUCCESS' ? 'success' : 'error';
+                
+                resultDiv.innerHTML = `
+                    <div class="result ${statusClass}">
+                        <h3>Request Details</h3>
+                        <p><strong>Status:</strong> ${data.corsStatus}</p>
+                        <p><strong>URL:</strong> ${data.requestUrl}</p>
+                        <p><strong>Timestamp:</strong> ${data.timestamp}</p>
+                        
+                        <h4>Request Headers:</h4>
+                        <div class="json">${JSON.stringify(data.requestHeaders, null, 2)}</div>
+                        
+                        <h4>Request Body:</h4>
+                        <div class="json">${JSON.stringify(data.requestBody, null, 2)}</div>
+                        
+                        <h4>Response Status:</h4>
+                        <div class="json">${data.responseStatus}</div>
+                        
+                        <h4>Response Headers:</h4>
+                        <div class="json">${JSON.stringify(data.responseHeaders, null, 2)}</div>
+                        
+                        <h4>Response Data:</h4>
+                        <div class="json">${JSON.stringify(data.responseData, null, 2)}</div>
+                        
+                        ${data.errorMessage ? `<h4>Error Message:</h4><div class="json">${data.errorMessage}</div>` : ''}
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <h3>Request Failed</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
